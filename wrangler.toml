@@ -1,0 +1,16 @@
+name = "app-lens"
+main = "worker.js"
+compatibility_date = "2026-12-12"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "app_lens_db"
+database_name = "app-lens-db"
+database_id = "b85f6e3f-2705-48d5-a584-83153c4a70ab"
+
+[vars]
+ADMIN_USERNAME = "adminhehum27"

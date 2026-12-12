@@ -1,0 +1,10 @@
+.git/
+.venv/
+.wrangler/
+*.db
+__pycache__/
+*.py[cod]
+server.py
+requirements.txt
+README.txt
+schema.sql
