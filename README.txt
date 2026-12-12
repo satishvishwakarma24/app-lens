@@ -17,7 +17,7 @@ Production:
   If the app is behind a trusted proxy, set TRUSTED_PROXY_COUNT to the exact
   number of trusted forwarding proxies. Do not trust client-supplied forwarding
   headers by enabling this without a trusted proxy.
-  Route /, /admin, /icons/*, and /api/* to this service.
+  Route /, /admin, /icons/*, /styles.css, /app.js, and /api/* to this service.
 
 The backend limits each client IP to 60 search submissions per minute and
 five admin login attempts per 15 minutes. A reverse proxy should also enforce

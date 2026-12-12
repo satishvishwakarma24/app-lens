@@ -83,8 +83,8 @@ def add_security_headers(response):
         "Content-Security-Policy",
         "default-src 'self'; "
         "img-src 'self' https://appark.ai https://cdn.brandfetch.io data:; "
-        "style-src 'self' 'unsafe-inline'; "
-        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self'; "
+        "script-src 'self'; "
         "connect-src 'self'; "
         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     )
@@ -104,6 +104,12 @@ def index():
 @app.get("/admin/")
 def admin_slash():
     return redirect("/admin", code=308)
+
+
+@app.get("/styles.css")
+@app.get("/app.js")
+def asset():
+    return send_from_directory(ROOT, request.path.lstrip("/"), max_age=0)
 
 
 @app.get("/icons/<path:filename>")
