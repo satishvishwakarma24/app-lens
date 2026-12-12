@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 ICON_DIR = os.path.join(ROOT, "icons")
 DB = os.environ.get("DB_PATH", os.path.join(ROOT, "history.db"))
 PASSWORD = os.environ.get("ADMIN_PASSWORD")
+USERNAME = os.environ.get("ADMIN_USERNAME", "adminhehum27")
 TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "0"))
 
 app = Flask(__name__)
@@ -176,9 +177,13 @@ def login():
         connection.execute("INSERT INTO attempts VALUES(?, ?)", (ip, now))
 
     payload = request.get_json(silent=True)
+    username = payload.get("username", "") if isinstance(payload, dict) else ""
     password = payload.get("password", "") if isinstance(payload, dict) else ""
-    if not isinstance(password, str) or not hmac.compare_digest(
-        password.encode(), PASSWORD.encode()
+    if (
+        not isinstance(username, str)
+        or not isinstance(password, str)
+        or not hmac.compare_digest(username.encode(), USERNAME.encode())
+        or not hmac.compare_digest(password.encode(), PASSWORD.encode())
     ):
         return "", 401
 

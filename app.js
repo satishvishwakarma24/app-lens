@@ -24,6 +24,14 @@
       )
         ? read("lookup.redirect", "off")
         : "off";
+      const savedAdminLogin = read("lookup.adminLogin", null);
+      if (savedAdminLogin && typeof savedAdminLogin === "object") {
+        $("username").value = savedAdminLogin.username || "";
+        $("password").value = savedAdminLogin.password || "";
+        $("rememberLogin").checked = Boolean(
+          savedAdminLogin.username && savedAdminLogin.password,
+        );
+      }
       function paintMode() {
         document
           .querySelectorAll("[data-mode]")
@@ -330,6 +338,48 @@
       };
       render();
       sync();
+      let adminData = [];
+      function formatAdminTime(value) {
+        const date = new Date(value);
+        return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " IST";
+      }
+      function renderAdminRows() {
+        const needle = $("adminFilter").value.trim().toLowerCase();
+        const platform = $("platformFilter").value;
+        const today = new Date().toISOString().slice(0, 10);
+        const rows = adminData.filter((a) =>
+          (!needle || (a.id + " " + a.visitor).toLowerCase().includes(needle)) &&
+          (platform === "all" || a.platform === platform) &&
+          ($("dateFilter").value !== "today" || a.time.startsWith(today))
+        );
+        $("all").replaceChildren();
+        for (const a of rows) {
+          const row = document.createElement("div");
+          row.className = "admin-table-row";
+          const app = document.createElement("div");
+          app.innerHTML = "<strong></strong><small>event " + String(a.event).slice(0, 18) + "</small>";
+          app.firstElementChild.textContent = a.id;
+          const platformCell = document.createElement("div");
+          platformCell.innerHTML = '<span class="platform-pill">' + (a.platform === "app-store" ? "App Store" : "Google Play") + "</span>";
+          const searched = document.createElement("div");
+          searched.innerHTML = "<strong>" + formatAdminTime(a.time) + "</strong><small>" + new Date(a.time).toLocaleDateString() + " · " + a.time + "</small>";
+          const visitor = document.createElement("div");
+          visitor.textContent = a.visitor ? a.visitor.slice(0, 8) + "…" + a.visitor.slice(-4) : "—";
+          const lookup = document.createElement("div");
+          lookup.className = "entry-actions";
+          for (const [kind, label] of [["appark", "AppArk ↗"], ["sensor", "Sensor Tower ↗"]]) {
+            const link = document.createElement("a");
+            link.textContent = label;
+            link.href = links(a)[kind];
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            lookup.append(link);
+          }
+          row.append(app, platformCell, searched, visitor, lookup);
+          $("all").append(row);
+        }
+        $("adminShowing").textContent = "Showing " + rows.length + " of " + adminData.length + " searches";
+      }
       async function loadAdmin() {
         let r = await fetch(API + "/admin/history");
         if (!r.ok) {
@@ -338,20 +388,17 @@
           return;
         }
         let data = await r.json();
+        adminData = data;
         $("login").hidden = true;
         $("adminTools").hidden = false;
-        $("adminStatus").textContent = data.length + " searches (latest 5000)";
-        $("all").replaceChildren();
-        for (let a of data) {
-          let el = document.createElement("div");
-          el.className = "entry";
-          let strong = document.createElement("strong");
-          strong.textContent = a.id;
-          let small = document.createElement("small");
-          small.textContent = a.platform + " · " + a.time + " · " + a.visitor;
-          el.append(strong, small);
-          $("all").append(el);
-        }
+        $("totalSearches").textContent = data.length;
+        const googleCount = data.filter((a) => a.platform === "google-play").length;
+        $("topPlatform").textContent = googleCount >= data.length - googleCount ? "Google Play" : "App Store";
+        $("platformShare").textContent = data.length ? Math.round(Math.max(googleCount, data.length - googleCount) / data.length * 100) + "% of searches" : "—";
+        $("latestSearch").textContent = data[0] ? formatAdminTime(data[0].time) : "—";
+        $("latestDate").textContent = data[0] ? new Date(data[0].time).toLocaleDateString() : "—";
+        $("needsReview").textContent = data.filter((a) => !a.id || !a.platform).length;
+        renderAdminRows();
       }
       if (location.pathname.replace(/\/$/, "") === "/admin") {
         $("lookup").hidden = true;
@@ -362,11 +409,22 @@
       }
       $("login").onsubmit = async (e) => {
         e.preventDefault();
+        if ($("rememberLogin").checked) {
+          save("lookup.adminLogin", {
+            username: $("username").value,
+            password: $("password").value,
+          });
+        } else {
+          localStorage.removeItem("lookup.adminLogin");
+        }
         try {
           let r = await fetch(API + "/admin/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password: $("password").value }),
+            body: JSON.stringify({
+              username: $("username").value,
+              password: $("password").value,
+            }),
           });
           $("password").value = "";
           if (!r.ok) {
@@ -379,6 +437,20 @@
         }
       };
       $("refresh").onclick = () => loadAdmin().catch(() => {});
+      ["adminFilter", "platformFilter", "dateFilter"].forEach((id) =>
+        $(id).addEventListener(id === "adminFilter" ? "input" : "change", renderAdminRows),
+      );
+      $("exportCsv").onclick = () => {
+        const header = ["app_id", "platform", "time", "visitor", "event"];
+        const csv = [header, ...adminData.map((a) => header.map((key) => '"' + String(a[key] ?? "").replaceAll('"', '""') + '"'))]
+          .map((row) => row.join(",")).join("\n");
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "app-searches.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+      };
       $("logout").onclick = async () => {
         await fetch(API + "/admin/logout", { method: "POST" });
         location.reload();

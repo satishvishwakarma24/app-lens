@@ -95,11 +95,19 @@
         </section>
       </div>
       <div id="admin" hidden>
-        <div class="row">
-          <h2>Admin · All searches</h2>
-          <a href="/">Back</a>
-        </div>
+        <header class="admin-topbar">
+          <div class="admin-brand"><span class="admin-search-icon">⌕</span> Search Admin</div>
+          <span>Signed in as admin</span>
+        </header>
         <form id="login">
+          <label for="username">Admin username</label
+          ><input
+            id="username"
+            type="text"
+            placeholder="Username"
+            required
+            autocomplete="username"
+          />
           <label for="password">Admin password</label
           ><input
             id="password"
@@ -107,15 +115,39 @@
             placeholder="Password"
             required
             autocomplete="current-password"
-          /><button class="login-submit">Sign in</button>
+          />
+          <label class="remember-login">
+            <input id="rememberLogin" type="checkbox" />
+            Remember login on this browser
+          </label>
+          <button class="login-submit">Sign in</button>
         </form>
         <p id="adminStatus" role="status"></p>
         <div id="adminTools" hidden>
-          <div class="row">
-            <button id="refresh">Refresh</button
-            ><button id="logout">Sign out</button>
+          <div class="admin-content">
+            <div class="admin-heading">
+              <div><div class="admin-breadcrumb">Admin › All searches</div><h1>All searches</h1></div>
+              <a class="back-button" href="/">← Back</a>
+            </div>
+            <div class="admin-stats">
+              <div class="stat-card"><span>Total searches</span><strong id="totalSearches">0</strong><small>latest 5000 shown</small></div>
+              <div class="stat-card"><span>Platform</span><strong id="topPlatform">—</strong><small id="platformShare">—</small></div>
+              <div class="stat-card"><span>Latest search</span><strong id="latestSearch">—</strong><small id="latestDate">—</small></div>
+              <div class="stat-card warning"><span>Needs review</span><strong id="needsReview">0</strong><small>invalid app IDs</small></div>
+            </div>
+            <div class="admin-table-card">
+              <div class="admin-toolbar">
+                <input id="adminFilter" type="search" placeholder="⌕  Search app ID or visitor ID" />
+                <select id="platformFilter"><option value="all">All platforms</option><option value="google-play">Google Play</option><option value="app-store">App Store</option></select>
+                <select id="dateFilter"><option value="all">All dates</option><option value="today">Today</option></select>
+                <button id="refresh" class="primary-button">⟳ &nbsp;Refresh</button>
+                <button id="exportCsv">Export CSV</button><button id="logout">Sign out</button>
+              </div>
+              <div class="admin-table-head"><span>APP</span><span>PLATFORM</span><span>SEARCHED</span><span>VISITOR</span><span>LOOK UP</span></div>
+              <div id="all"></div>
+              <div class="admin-footer"><span id="adminShowing">Showing 0 searches</span><span>Rows per page <select><option>25</option></select> <button disabled>Previous</button><button disabled>Next</button></span></div>
+            </div>
           </div>
-          <div id="all"></div>
         </div>
       </div>
     </main>
